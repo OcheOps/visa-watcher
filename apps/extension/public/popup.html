@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>VisaWatch</title>
+    <style>
+      body { font-family: system-ui, sans-serif; font-size: 13px; padding: 12px; width: 340px; margin: 0; color: #1f2328; }
+      h3 { margin: 0 0 8px; }
+      h4 { margin: 14px 0 6px; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li { padding: 6px 0; border-bottom: 1px solid #eee; }
+      .host { font-weight: 600; }
+      .status { font-weight: 600; }
+      .slots, .maybe_available { color: #1a7f37; }
+      .no_slots { color: #57606a; }
+      .session_expired, .blocked { color: #9a6700; }
+      .error { color: #a40e26; }
+      .unrecognized { color: #8c959f; }
+      .muted { color: #6e7781; font-size: 12px; }
+      form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+      form .wide { grid-column: 1 / -1; }
+      input, select { font: inherit; padding: 3px 4px; }
+      button { font: inherit; }
+      button.link { background: none; border: none; color: #0969da; padding: 0; cursor: pointer; font-size: 12px; }
+      #watch-error { color: #a40e26; font-size: 12px; }
+      .settings label { display: block; margin: 4px 0; }
+      .settings input[type=number] { width: 4em; }
+    </style>
+  </head>
+  <body>
+    <h3>🎯 VisaWatch</h3>
+
+    <div id="tabs"><p class="muted">No watched appointment tabs open. Log in to a supported portal and open its appointment page.</p></div>
+
+    <h4>Watches</h4>
+    <div id="watch-list"></div>
+    <details>
+      <summary>Add a watch</summary>
+      <form id="watch-form">
+        <label class="wide">Name <input name="label" placeholder="e.g. UK visitor, Lagos" required></label>
+        <label>Provider
+          <select name="provider">
+            <option value="any">Any</option>
+            <option value="vfs">VFS Global</option>
+            <option value="tlscontact">TLScontact</option>
+            <option value="generic">US (AIS)</option>
+          </select>
+        </label>
+        <label>Centre contains <input name="centre" placeholder="e.g. Lagos"></label>
+        <label>From <input type="date" name="earliest"></label>
+        <label>Deadline <input type="date" name="latest"></label>
+        <div class="wide muted">Set the deadline to your current appointment date to only hear about earlier ones.</div>
+        <div id="watch-error" class="wide"></div>
+        <button class="wide" type="submit">Add watch</button>
+      </form>
+    </details>
+
+    <h4>Settings</h4>
+    <div class="settings">
+      <label><input type="checkbox" id="autoRefresh"> Auto-refresh watched tabs</label>
+      <label>Every <input type="number" id="intervalMin" min="1" step="1"> minutes</label>
+      <p class="muted">Failed checks back off exponentially (up to 1 hour). Tabs on a login page or CAPTCHA are never refreshed, nor is the tab you're looking at.</p>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
