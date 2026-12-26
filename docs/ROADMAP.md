@@ -35,9 +35,15 @@ Tracks progress against the Visa Watcher product brief. Last updated 2026-12-26.
 - Delivery is at-least-once (see README).
 - "Today" for past-slot filtering uses `DEFAULT_TIMEZONE` (Africa/Lagos), not the user's timezone.
 
-## Phase 3 — Dashboard
+## Phase 3 — Dashboard ✅
 
-- [ ] `apps/web` (Next.js, Tailwind, shadcn/ui): sign up/login, watchlists, monitoring status, alert history
+- [x] `apps/web` (Next.js 16, Tailwind v4, shadcn/ui), "travel document" visual design
+- [x] Sign up / sign in with the API token in an httpOnly cookie; same-origin relay to the API (no token in page JS)
+- [x] Overview: live portal status (30 s refresh) with plain-language explanations, latest alerts, getting-started steps
+- [x] Watchlists: create/edit/pause/remove, date window + deadline, centre filter
+- [x] Alerts: day-grouped history with slot details and per-channel delivery status, pagination
+- [x] Settings: email toggle, Telegram connect (deep link + live wait), signed-in devices with remote sign-out
+- [x] Security headers, unit tests for request guards/formatting, Docker image, Compose service, CI
 
 ## Phase 4 — Ship
 
@@ -56,4 +62,4 @@ Tracks progress against the Visa Watcher product brief. Last updated 2026-12-26.
 3. **US AIS dates.** The generic adapter can't read dates. A dedicated adapter needs real captures of the
    reschedule page.
 4. **UK provider in Nigeria.** Confirm whether UK applications from Lagos/Abuja currently go through TLScontact or VFS, and the exact hostnames.
-5. **Repo name.** Repo is still `visawatch-extension`; consider renaming to `visa-watcher` now that it's a monorepo.
+5. **Extension distribution.** The dashboard's getting-started steps point at a local build; needs a Chrome Web Store listing (Phase 4).

@@ -12,7 +12,7 @@ It is **alerting only**: it never books, cancels or reschedules, and never tries
 |---|---|
 | `apps/extension` — Chrome extension (MV3, TypeScript) | ✅ Working: provider adapters, watchlists, per-slot dedup, session/CAPTCHA/failure alerts, backoff, tests |
 | `services/api`, `services/watcher`, `services/notifier` — Go backend | ✅ Working: accounts, watchlists, readings, server-side dedup, email + Telegram delivery, stale-browser alerts |
-| `apps/web` — Next.js dashboard | ⏳ Not started (Phase 3) |
+| `apps/web` — Next.js dashboard | ✅ Working: sign up/in, live portal status, watchlists, alert history with delivery status, channels, devices |
 | Docker / Terraform / ECS / observability | ⏳ Not started (Phase 4) |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and open blockers.
@@ -25,6 +25,7 @@ make up                  # postgres, redis, mailpit, api, watcher, notifier
 curl localhost:8080/readyz
 ```
 
+- Dashboard: http://localhost:3000
 - API: http://localhost:8080 — see [docs/api.md](docs/api.md)
 - Captured emails: http://localhost:8025 (Mailpit)
 - Tests: `make test` (unit) or `make test-integration` (needs Docker)
@@ -90,6 +91,7 @@ All adapters also detect login pages / expired sessions, CAPTCHA and bot-check p
 ## Layout
 
 ```
+apps/web/            Next.js dashboard (see apps/web/README.md)
 apps/extension/
   public/            manifest.json, popup.html, icons (copied into dist/)
   src/core/          pure logic: dates, watchlist, dedup, backoff, engine

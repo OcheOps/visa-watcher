@@ -148,10 +148,15 @@ func (s *Server) cors(next http.Handler) http.Handler {
 	})
 }
 
+// clientIP returns the caller's address. Behind a trusted proxy (TRUST_PROXY) it uses the rightmost
+// X-Forwarded-For entry: the one our proxy appended. Entries to its left are client-controlled.
 func (s *Server) clientIP(r *http.Request) string {
 	if s.opts.TrustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			return strings.TrimSpace(strings.Split(xff, ",")[0])
+		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
+			parts := strings.Split(xff[len(xff)-1], ",")
+			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+				return ip
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
