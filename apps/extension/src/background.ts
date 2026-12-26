@@ -3,6 +3,7 @@ import type { PageReading } from "./core/types";
 import type { ReadingMessage } from "./messages";
 import { notificationFor } from "./notify";
 import { allTabStates, getSeen, getSettings, getTabState, getWatches, removeTabState, setSeen, setTabState } from "./storage";
+import { flushOutbox, pullWatches, queueReading, toPayload } from "./sync";
 
 const TICK = "visawatch-tick";
 /** A reloaded tab that hasn't reported back within this long counts as a failed check. */
@@ -30,7 +31,12 @@ async function apply(tabId: number, reading: PageReading, meta: Pick<TabState, "
   for (const alert of out.alerts) {
     chrome.notifications.create(`${alert.kind}:${tabId}:${Date.now()}`, notificationFor(alert, meta.host));
   }
+  // Server-side alerts (Telegram/email) and the "browser stopped reporting" check need every reading.
+  await queueReading(toPayload(reading, out.state)).catch(() => {});
 }
+
+const WATCH_SYNC_EVERY_MS = 10 * 60_000;
+let lastWatchSync = 0;
 
 chrome.runtime.onMessage.addListener((msg: ReadingMessage, sender) => {
   if (msg?.type !== "PAGE_READING" || sender.tab?.id === undefined) return;
@@ -49,6 +55,11 @@ chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name !== TICK) return;
   serial(async () => {
     const now = Date.now();
+    await flushOutbox().catch(() => {});
+    if (now - lastWatchSync > WATCH_SYNC_EVERY_MS) {
+      lastWatchSync = now;
+      await pullWatches();
+    }
     const inUse = await focusedActiveTabId();
     for (const [tabId, state] of await allTabStates()) {
       const tab = await chrome.tabs.get(tabId).catch(() => undefined);

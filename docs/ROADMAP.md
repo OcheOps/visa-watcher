@@ -15,15 +15,25 @@ Tracks progress against the Visa Watcher product brief. Last updated 2026-12-26.
 - [x] Configurable interval, exponential backoff with jitter, skip the tab the user is looking at
 - [x] Popup: per-tab status, watch editor, settings
 
-## Phase 2 — Backend (next)
+## Phase 2 — Backend ✅
 
-- [ ] `services/api` (Go, REST): auth, users, watchlists, alert history; Postgres migrations
-- [ ] Extension → API: register device, sync watchlists, post readings (slots only, never cookies)
-- [ ] `services/notifier`: idempotent delivery to Telegram Bot API and email (SES), keyed by slot
-- [ ] Redis for notification queue and idempotency keys
-- [ ] Structured audit log of readings and alerts
-- [ ] Tenant isolation tests
-- [ ] Docker Compose for local dev
+- [x] `services/api` (Go, stdlib router, pgx): register/login, opaque hashed tokens, sessions, watchlists, readings, monitors, alert history, channels
+- [x] SQL migrations, applied on API start under an advisory lock
+- [x] Server-side detection mirroring the extension engine (watch matching, per-slot dedup with 6 h reappearance, transition alerts)
+- [x] Idempotent readings (`client_reading_id`) and alerts (`dedup_key`); per-user advisory lock
+- [x] `services/notifier`: Redis stream consumer + DB sweep; claim-by-lease; exponential retry (8 attempts); permanent-error dead-lettering
+- [x] Email over SMTP (Mailpit locally; SES SMTP in prod) and Telegram (deep-link `/start` linking via long polling)
+- [x] `services/watcher`: "browser stopped reporting" alerts; retention cleanup
+- [x] Redis rate limiting (fails open), audit log for auth/session/channel events, Prometheus metrics, JSON logs
+- [x] Extension: sign in/create account, readings outbox with retry, server-backed watchlists, Telegram connect
+- [x] Integration tests incl. tenant isolation; Docker Compose; backend CI with Postgres/Redis services
+
+### Known limitations (Phase 2)
+
+- No email verification or password reset yet. The email channel goes to the sign-up address unverified.
+- Telegram linking uses `getUpdates` long polling: run **one** notifier replica with `TELEGRAM_BOT_TOKEN`, or switch to a webhook before scaling out.
+- Delivery is at-least-once (see README).
+- "Today" for past-slot filtering uses `DEFAULT_TIMEZONE` (Africa/Lagos), not the user's timezone.
 
 ## Phase 3 — Dashboard
 

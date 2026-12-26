@@ -46,3 +46,26 @@ export async function allTabStates(): Promise<Array<[number, TabState]>> {
     .filter(([k]) => k.startsWith("tab_"))
     .map(([k, v]) => [Number(k.slice(4)), v as TabState]);
 }
+
+// ---- account (local only: the token never syncs across devices) ----
+
+export interface Account {
+  apiBase: string;
+  token: string;
+  email: string;
+}
+
+export async function getAccount(): Promise<Account | undefined> {
+  const { account } = await chrome.storage.local.get("account");
+  return account as Account | undefined;
+}
+
+export const setAccount = (account: Account) => chrome.storage.local.set({ account });
+export const clearAccount = () => chrome.storage.local.remove(["account", "outbox"]);
+
+export async function getOutbox<T>(): Promise<T[]> {
+  const { outbox } = await chrome.storage.local.get("outbox");
+  return Array.isArray(outbox) ? (outbox as T[]) : [];
+}
+
+export const setOutbox = <T>(outbox: T[]) => chrome.storage.local.set({ outbox });

@@ -1,0 +1,6 @@
+.git
+apps
+docs
+**/node_modules
+**/dist
+*.md

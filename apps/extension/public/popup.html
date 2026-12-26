@@ -23,7 +23,8 @@
       input, select { font: inherit; padding: 3px 4px; }
       button { font: inherit; }
       button.link { background: none; border: none; color: #0969da; padding: 0; cursor: pointer; font-size: 12px; }
-      #watch-error { color: #a40e26; font-size: 12px; }
+      #watch-error, #account-error { color: #a40e26; font-size: 12px; }
+      #channels ul li { border: none; padding: 2px 0; }
       .settings label { display: block; margin: 4px 0; }
       .settings input[type=number] { width: 4em; }
     </style>
@@ -55,6 +56,24 @@
         <button class="wide" type="submit">Add watch</button>
       </form>
     </details>
+
+    <h4>Account</h4>
+    <div id="signed-out">
+      <p class="muted">Optional. Sign in to also get alerts by email and Telegram, and a warning if this browser stops checking.</p>
+      <form id="account-form" class="account">
+        <label class="wide">Server <input name="apiBase" type="url" value="http://localhost:8080" required></label>
+        <label class="wide">Email <input name="email" type="email" autocomplete="username" required></label>
+        <label class="wide">Password <input name="password" type="password" autocomplete="current-password" minlength="10" required></label>
+        <button type="submit">Sign in</button>
+        <button type="button" id="register">Create account</button>
+      </form>
+    </div>
+    <div id="signed-in" hidden>
+      <div>Signed in as <strong id="account-email"></strong></div>
+      <div id="channels"></div>
+      <button class="link" id="sign-out">Sign out</button>
+    </div>
+    <div id="account-error"></div>
 
     <h4>Settings</h4>
     <div class="settings">

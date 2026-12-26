@@ -11,11 +11,40 @@ It is **alerting only**: it never books, cancels or reschedules, and never tries
 | Part | State |
 |---|---|
 | `apps/extension` — Chrome extension (MV3, TypeScript) | ✅ Working: provider adapters, watchlists, per-slot dedup, session/CAPTCHA/failure alerts, backoff, tests |
-| `services/api`, `services/watcher`, `services/notifier` — Go backend | ⏳ Not started (Phase 2) |
+| `services/api`, `services/watcher`, `services/notifier` — Go backend | ✅ Working: accounts, watchlists, readings, server-side dedup, email + Telegram delivery, stale-browser alerts |
 | `apps/web` — Next.js dashboard | ⏳ Not started (Phase 3) |
 | Docker / Terraform / ECS / observability | ⏳ Not started (Phase 4) |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and open blockers.
+
+## Backend quick start
+
+```bash
+cp .env.example .env     # optional: add a Telegram bot token
+make up                  # postgres, redis, mailpit, api, watcher, notifier
+curl localhost:8080/readyz
+```
+
+- API: http://localhost:8080 — see [docs/api.md](docs/api.md)
+- Captured emails: http://localhost:8025 (Mailpit)
+- Tests: `make test` (unit) or `make test-integration` (needs Docker)
+
+Then sign in from the extension popup (server `http://localhost:8080`).
+
+### How the pieces fit
+
+```
+extension ──POST /v1/readings──▶ api ──(tx: readings, seen_slots, alerts, deliveries)──▶ Postgres
+                                  │
+                                  └─XADD delivery ids─▶ Redis stream ─▶ notifier ─▶ email / Telegram
+watcher ── every minute: monitors past next_check_at ─▶ monitor_stale alert ─▶ same path
+```
+
+- Postgres is the source of truth. Redis only speeds up delivery. If a queue message is lost, the notifier's 15-second sweep still finds the delivery.
+- Each delivery is claimed with a lease (`UPDATE … RETURNING`), so two notifiers can't send the same alert.
+  Delivery is at-least-once: a crash between "sent" and "marked sent" can repeat one message.
+- Readings from one user are serialised with an advisory lock, so two tabs can't both make the same slot "new".
+- Only slot data leaves the browser. Portal cookies and credentials never do.
 
 ## Extension quick start
 
@@ -69,5 +98,8 @@ apps/extension/
   src/content.ts     runs the matching adapter on the page
   src/popup.ts       status, watches, settings
   tests/             vitest + HTML fixtures
-docs/ROADMAP.md
+internal/            Go: detection, store (SQL), httpapi, notifications, queue, auth
+services/            Go entry points: api, watcher, notifier
+migrations/          SQL schema (applied by the api on start)
+docs/                ROADMAP.md, api.md
 ```

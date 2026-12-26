@@ -1,0 +1,80 @@
+# Local development stack. Copy .env.example to .env to add Telegram credentials.
+name: visa-watcher
+
+x-backend: &backend
+  build: .
+  image: visa-watcher-backend:dev
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment: &backend-env
+    DATABASE_URL: postgres://visawatcher:visawatcher@postgres:5432/visawatcher?sslmode=disable
+    REDIS_URL: redis://redis:6379/0
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+    EMAIL_FROM: Visa Watcher <alerts@visawatcher.local>
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: visawatcher
+      POSTGRES_PASSWORD: visawatcher
+      POSTGRES_DB: visawatcher
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U visawatcher"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025" # web UI for captured email
+      - "127.0.0.1:1025:1025"
+
+  api:
+    <<: *backend
+    command: ["api"]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      <<: *backend-env
+      MIGRATE_ON_START: "true"
+
+  watcher:
+    <<: *backend
+    command: ["watcher"]
+    depends_on:
+      api:
+        condition: service_started
+
+  notifier:
+    <<: *backend
+    command: ["notifier"]
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  redisdata:
