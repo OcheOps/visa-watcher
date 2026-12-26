@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VisaWatch Slot Notifier",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Monitors visa appointment pages in your own logged-in browser and alerts you when slots open up.",
   "permissions": [
     "alarms",

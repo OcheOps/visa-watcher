@@ -54,12 +54,12 @@ Tracks progress against the Visa Watcher product brief. Last updated 2026-12-26.
 
 ## Blockers / open questions
 
-1. **No real portal captures.** All adapters are tested against synthetic pages. Needed, per portal, with personal data removed:
+1. **No real logged-in captures.** Logged-out real pages (403s, Cloudflare ban, 404) are now fixtures and found three bugs (see fixtures README). Slot pages are still synthetic. Needed, per portal, with personal data removed:
    slots available, no slots, logged out, CAPTCHA. Until then the VFS banner wording, TLScontact slot markup and
    centre extraction are informed guesses. See `apps/extension/tests/fixtures/README.md`.
 2. **Provider terms.** Confirm each provider's terms on automated page checking before testing against live portals
    at short intervals. Default 5-minute interval is deliberately conservative.
 3. **US AIS dates.** The generic adapter can't read dates. A dedicated adapter needs real captures of the
    reschedule page.
-4. **UK provider in Nigeria.** Confirm whether UK applications from Lagos/Abuja currently go through TLScontact or VFS, and the exact hostnames.
+4. **UK provider in Nigeria.** `visas-uk.tlscontact.com` exists (TLScontact runs UK visa centres); confirm the Nigeria booking flow lives there. Both adapters stay enabled meanwhile.
 5. **Extension distribution.** The dashboard's getting-started steps point at a local build; needs a Chrome Web Store listing (Phase 4).

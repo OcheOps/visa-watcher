@@ -32,8 +32,12 @@ export const BLOCKED_PHRASES = [
   "rate limited",
   "request unsuccessful. incapsula",
   "unusual traffic",
+  "error 1005",
   "error 1015",
-  "error 1020"
+  "error 1020",
+  "has banned the autonomous system number",
+  "403 forbidden",
+  "429 too many requests"
 ];
 
 export const ERROR_PHRASES = [
@@ -45,7 +49,14 @@ export const ERROR_PHRASES = [
   "something went wrong",
   "an error occurred",
   "under maintenance",
-  "temporarily unavailable"
+  "temporarily unavailable",
+  "page can't be found",
+  "page could not be found",
+  "this page doesn't exist",
+  "la page demandée n'existe pas",
+  "page introuvable",
+  "seite nicht gefunden",
+  "página no encontrada"
 ];
 
 export const GENERIC_NO_SLOTS_PHRASES = [
@@ -67,18 +78,60 @@ export const GENERIC_NO_SLOTS_PHRASES = [
   "no hay citas disponibles"
 ];
 
-export const BOOKING_CONTEXT_WORDS = ["appointment", "schedule", "slot", "termin", "rendez-vous", "créneau", "cita", "booking"];
+// Whole words only: substring matching let "termin" match "terminal" in a cookie banner and turned
+// a 404 page into "slot may be available" (found against a real TLScontact page).
+const BOOKING_CONTEXT_RE = /(?<![\p{L}\p{N}])(appointments?|schedul(?:e|ed|ing)|reschedul(?:e|ing)|slots?|termine?|terminvereinbarung|rendez-vous|créneaux?|citas?|booking|book an appointment)(?![\p{L}\p{N}])/iu;
 
-const CAPTCHA_SELECTORS = [
-  "iframe[src*='challenges.cloudflare.com']",
-  "iframe[src*='recaptcha']",
-  "iframe[src*='hcaptcha']",
-  ".g-recaptcha",
-  ".h-captcha",
-  ".cf-turnstile",
-  "#challenge-form",
-  "#cf-challenge-running"
+/** Full-page interstitials (Cloudflare "Just a moment…" and friends). */
+const CHALLENGE_PAGE_SELECTORS = "#challenge-form, #cf-challenge-running, #challenge-stage, #cf-please-wait";
+
+const CAPTCHA_FRAME_SELECTOR = [
+  "iframe[src*='recaptcha/api2/anchor']",
+  "iframe[src*='recaptcha/api2/bframe']",
+  "iframe[src*='recaptcha/enterprise/anchor']",
+  "iframe[src*='hcaptcha.com']",
+  "iframe[src*='challenges.cloudflare.com']"
 ].join(",");
+
+function isHidden(el: Element): boolean {
+  for (let node: Element | null = el; node; node = node.parentElement) {
+    const style = (node.getAttribute("style") ?? "").replace(/\s+/g, "").toLowerCase();
+    if (style.includes("display:none") || style.includes("visibility:hidden")) return true;
+    if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true") return true;
+    const size = node.getAttribute("data-size");
+    if (size === "invisible") return true;
+  }
+  return false;
+}
+
+/**
+ * A CAPTCHA the user actually has to solve. Many sites run reCAPTCHA v3 / invisible Turnstile on
+ * every page to score traffic silently; those must not count, or every check would read "blocked".
+ */
+export function hasInteractiveCaptcha(doc: Document): boolean {
+  if (doc.querySelector(CHALLENGE_PAGE_SELECTORS)) return true;
+  for (const frame of doc.querySelectorAll(CAPTCHA_FRAME_SELECTOR)) {
+    const src = frame.getAttribute("src") ?? "";
+    if (/[?&]size=invisible\b/.test(src)) continue;
+    if (isHidden(frame)) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Bare JSON error bodies, e.g. VFS's `{"code":"403214","description":""}` bot block. */
+function jsonErrorPage(text: string): PageReading | null {
+  const t = text.trim();
+  if (!t.startsWith("{") || t.length > 500) return null;
+  try {
+    const body = JSON.parse(t) as Record<string, unknown>;
+    const code = String(body.code ?? body.status ?? body.statusCode ?? "");
+    if (/^(403|429)/.test(code)) return { kind: "blocked" };
+    return { kind: "error", reason: `unexpected response${code ? ` (code ${code})` : ""}` };
+  } catch {
+    return null;
+  }
+}
 
 export interface PageContext {
   doc: Document;
@@ -102,8 +155,13 @@ export function detectInterruption(ctx: PageContext): PageReading | null {
   if (!ctx.lower) return { kind: "error", reason: "empty page" };
   if (ctx.doc.querySelector("input[type='password']")) return { kind: "session_expired" };
   if (containsAny(ctx.lower, SESSION_EXPIRED_PHRASES)) return { kind: "session_expired" };
-  if (ctx.doc.querySelector(CAPTCHA_SELECTORS) || containsAny(ctx.lower, BLOCKED_PHRASES)) return { kind: "blocked" };
-  const errorPhrase = ERROR_PHRASES.find(p => ctx.lower.includes(p));
+  const json = jsonErrorPage(ctx.text);
+  if (json) return json;
+  if (hasInteractiveCaptcha(ctx.doc) || containsAny(ctx.lower, BLOCKED_PHRASES) || containsAny(normalize(ctx.doc.title), BLOCKED_PHRASES)) {
+    return { kind: "blocked" };
+  }
+  const title = normalize(ctx.doc.title);
+  const errorPhrase = ERROR_PHRASES.find(p => ctx.lower.includes(p) || title.includes(p));
   if (errorPhrase) return { kind: "error", reason: errorPhrase };
   return null;
 }
@@ -181,7 +239,7 @@ export function extractTimeSlots(doc: Document, provider: ProviderId, centre: st
 }
 
 export function hasBookingContext(ctx: PageContext): boolean {
-  return containsAny(ctx.lower, BOOKING_CONTEXT_WORDS);
+  return BOOKING_CONTEXT_RE.test(ctx.text);
 }
 
 export { normalize };
